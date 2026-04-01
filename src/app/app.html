@@ -1,0 +1,429 @@
+<div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 text-slate-900 font-sans p-4 md:p-8">
+  <div class="max-w-6xl mx-auto space-y-6">
+    
+    <!-- Header & Navigation -->
+    <header class="mb-8 animate-fade-in">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight text-slate-900 flex items-center gap-3">
+            <div class="p-2 bg-indigo-100 rounded-xl">
+              <mat-icon class="text-indigo-600 text-2xl">science</mat-icon>
+            </div>
+            {{ t('appTitle') }}
+          </h1>
+          <p class="text-slate-500 mt-2 ml-14">{{ t('appDesc') }}</p>
+        </div>
+        
+        <div class="flex items-center gap-3 flex-wrap">
+          <!-- Language Toggle -->
+          <button (click)="toggleLang()" class="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200 transition-all shadow-sm active:scale-95">
+            <mat-icon class="text-[18px] h-[18px] w-[18px]">translate</mat-icon>
+            {{ lang() === 'en' ? '🇫🇷 FR' : '🇬🇧 EN' }}
+          </button>
+
+          <!-- Tabs -->
+          <div class="flex p-1 space-x-1 bg-slate-100 rounded-xl border border-slate-200/50">
+            <button (click)="setTab('heat')" [class]="'px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ' + (activeTab() === 'heat' ? 'bg-white text-indigo-700 shadow-md shadow-indigo-500/10 ring-1 ring-slate-200/50' : 'text-slate-500 hover:text-slate-700 hover:bg-white/50')">
+              <div class="flex items-center gap-2"><mat-icon class="text-[18px] h-[18px] w-[18px]">show_chart</mat-icon> {{ t('tabHeat') }}</div>
+            </button>
+            <button (click)="setTab('formulation')" [class]="'px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ' + (activeTab() === 'formulation' ? 'bg-white text-indigo-700 shadow-md shadow-indigo-500/10 ring-1 ring-slate-200/50' : 'text-slate-500 hover:text-slate-700 hover:bg-white/50')">
+              <div class="flex items-center gap-2"><mat-icon class="text-[18px] h-[18px] w-[18px]">blender</mat-icon> {{ t('tabFormulation') }}</div>
+            </button>
+            <button (click)="setTab('process')" [class]="'px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ' + (activeTab() === 'process' ? 'bg-white text-indigo-700 shadow-md shadow-indigo-500/10 ring-1 ring-slate-200/50' : 'text-slate-500 hover:text-slate-700 hover:bg-white/50')">
+              <div class="flex items-center gap-2"><mat-icon class="text-[18px] h-[18px] w-[18px]">thermostat</mat-icon> {{ t('tabProcess') }}</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════════════════ -->
+    <!-- Tab 1: Heat Penetration            -->
+    <!-- ═══════════════════════════════════ -->
+    @if (activeTab() === 'heat') {
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Sidebar -->
+        <div class="lg:col-span-1 space-y-6">
+
+          <!-- Parameters Card -->
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 card-hover animate-fade-in-up stagger-1">
+            <h2 class="text-lg font-semibold mb-5 flex items-center gap-2 text-slate-800">
+              <mat-icon class="text-indigo-500">tune</mat-icon>
+              {{ t('parameters') }}
+            </h2>
+            
+            <div class="space-y-6">
+              <!-- Reference Temperature -->
+              <div>
+                <label class="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2 group relative cursor-help w-max">
+                  {{ t('refTemp') }}
+                  <mat-icon class="text-slate-400 text-[14px] h-[14px] w-[14px] hover:text-indigo-500 transition-colors">info</mat-icon>
+                  <div class="absolute bottom-full left-0 mb-2 w-64 p-3 bg-slate-800 text-white text-xs rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-20 font-normal leading-relaxed pointer-events-none">
+                    {{ t('refTempTooltip') }}
+                    <div class="absolute -bottom-1 left-4 w-3 h-3 bg-slate-800 rotate-45"></div>
+                  </div>
+                </label>
+                <div class="flex items-center gap-3">
+                  <input type="range" [formControl]="refTempControl" min="100" max="140" step="0.1" class="w-full">
+                  <span class="text-sm font-mono bg-indigo-50 text-indigo-700 px-2.5 py-1.5 rounded-lg w-16 text-center font-bold border border-indigo-100">{{ refTempControl.value | number:'1.1-1' }}</span>
+                </div>
+              </div>
+
+              <!-- z-value -->
+              <div>
+                <label class="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2 group relative cursor-help w-max">
+                  {{ t('zValue') }}
+                  <mat-icon class="text-slate-400 text-[14px] h-[14px] w-[14px] hover:text-indigo-500 transition-colors">info</mat-icon>
+                  <div class="absolute bottom-full left-0 mb-2 w-64 p-3 bg-slate-800 text-white text-xs rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-20 font-normal leading-relaxed pointer-events-none">
+                    {{ t('zValueTooltip') }}
+                    <div class="absolute -bottom-1 left-4 w-3 h-3 bg-slate-800 rotate-45"></div>
+                  </div>
+                </label>
+                <div class="flex items-center gap-3">
+                  <input type="range" [formControl]="zValueControl" min="5" max="15" step="0.1" class="w-full">
+                  <span class="text-sm font-mono bg-indigo-50 text-indigo-700 px-2.5 py-1.5 rounded-lg w-16 text-center font-bold border border-indigo-100">{{ zValueControl.value | number:'1.1-1' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Input Card -->
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 card-hover animate-fade-in-up stagger-2">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-slate-800">
+              <mat-icon class="text-indigo-500">upload_file</mat-icon>
+              {{ t('dataInput') }}
+            </h2>
+            
+            <div class="mt-2">
+              <label 
+                (dragover)="onDragOver($event)" 
+                (dragleave)="onDragLeave($event)" 
+                (drop)="onDrop($event)"
+                [class]="'flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-xl cursor-pointer transition-all duration-200 ' + (isDragging() ? 'border-indigo-500 bg-indigo-50/50 scale-[1.02]' : 'border-slate-200 bg-slate-50/50 hover:bg-indigo-50/30 hover:border-indigo-300')"
+              >
+                <div class="flex flex-col items-center justify-center pt-5 pb-6 pointer-events-none text-center px-4">
+                  <mat-icon [class]="'mb-2 transition-all duration-200 ' + (isDragging() ? 'text-indigo-500 scale-110' : 'text-slate-400')">cloud_upload</mat-icon>
+                  <p class="mb-1 text-sm text-slate-500 leading-tight">
+                    <span class="font-semibold text-indigo-600">{{ t('clickUpload') }}</span><br/> {{ t('dragDrop') }}
+                  </p>
+                  <p class="text-xs text-slate-400 mt-1">{{ t('csvHint') }}</p>
+                </div>
+                <input type="file" class="hidden" accept=".csv" (change)="onFileChange($event)" />
+              </label>
+              
+              <div class="relative flex py-3 items-center">
+                <div class="flex-grow border-t border-slate-200"></div>
+                <span class="flex-shrink-0 mx-4 text-slate-400 text-xs uppercase tracking-wider font-medium">{{ t('or') }}</span>
+                <div class="flex-grow border-t border-slate-200"></div>
+              </div>
+              
+              <button 
+                type="button" 
+                (click)="loadSampleData()"
+                class="w-full py-2.5 px-4 bg-indigo-50 border border-indigo-200 rounded-xl text-sm font-medium text-indigo-700 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all shadow-sm flex items-center justify-center gap-2 group active:scale-[0.98]"
+              >
+                <mat-icon class="text-indigo-500 group-hover:text-indigo-600 transition-colors text-[18px] h-[18px] w-[18px]">science</mat-icon>
+                {{ t('trySample') }}
+              </button>
+
+              @if (fileName()) {
+                <div class="mt-4 p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center gap-3 animate-scale-in">
+                  <div class="h-8 w-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                    <mat-icon class="text-emerald-600 text-[18px] h-[18px] w-[18px]">check_circle</mat-icon>
+                  </div>
+                  <p class="text-sm text-emerald-800 font-medium truncate" title="{{ fileName() }}">{{ fileName() }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="lg:col-span-3 space-y-6">
+          
+          <!-- F-value Result Card -->
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between card-hover result-glow animate-fade-in-up stagger-1">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">{{ t('finalFValue') }}</h2>
+              <div class="mt-2 flex items-baseline gap-2">
+                @if (finalFValue() !== null) {
+                  <span class="text-5xl font-bold text-slate-900 font-mono tracking-tight">{{ finalFValue() | number:'1.2-2' }}</span>
+                  <span class="text-lg text-slate-400 font-medium">{{ t('min') }}</span>
+                } @else {
+                  <span class="text-3xl font-medium text-slate-300">--</span>
+                }
+              </div>
+            </div>
+            <div class="h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 flex items-center justify-center border border-indigo-100">
+              <mat-icon class="text-indigo-600 text-3xl h-8 w-8">analytics</mat-icon>
+            </div>
+          </div>
+
+          <!-- Chart Card -->
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 card-hover animate-fade-in-up stagger-2">
+            <h2 class="text-lg font-semibold mb-6 text-slate-800 flex items-center gap-2">
+              <mat-icon class="text-slate-400 text-[20px]">insights</mat-icon>
+              {{ t('heatChartTitle') }}
+            </h2>
+            
+            @if (results().length > 0) {
+              <div class="w-full h-[400px] relative">
+                <canvas #chartCanvas></canvas>
+              </div>
+            } @else {
+              <div class="w-full h-[400px] flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl bg-gradient-to-b from-slate-50/50 to-white">
+                <div class="bg-white p-5 rounded-2xl shadow-sm mb-4 border border-slate-100">
+                  <mat-icon class="text-5xl text-slate-300">show_chart</mat-icon>
+                </div>
+                <p class="font-medium text-slate-500 text-center">{{ t('uploadToView') }}</p>
+                <p class="text-xs text-slate-400 mt-1">CSV · Time, Temperature</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ═══════════════════════════════════ -->
+    <!-- Tab 2: Recipe Formulation           -->
+    <!-- ═══════════════════════════════════ -->
+    @if (activeTab() === 'formulation') {
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Ingredients Table -->
+        <div class="lg:col-span-3 space-y-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 card-hover animate-fade-in-up stagger-1">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-lg font-semibold flex items-center gap-2 text-slate-800">
+                <mat-icon class="text-indigo-500">receipt_long</mat-icon>
+                {{ t('ingredientsTitle') }}
+              </h2>
+              <button (click)="addIngredient()" class="px-4 py-2.5 bg-indigo-600 text-white hover:bg-indigo-700 rounded-xl text-sm font-medium transition-all flex items-center gap-2 active:scale-95 shadow-md shadow-indigo-600/20">
+                <mat-icon class="text-[18px] h-[18px] w-[18px]">add</mat-icon> {{ t('addRow') }}
+              </button>
+            </div>
+
+            <form [formGroup]="recipeForm">
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50">
+                      <th class="p-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider w-2/5">{{ t('ingName') }}</th>
+                      <th class="p-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider">{{ t('weight') }}</th>
+                      <th class="p-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider">{{ t('costPerKg') }}</th>
+                      <th class="p-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider">{{ t('brix') }}</th>
+                      <th class="p-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider w-14 text-center"></th>
+                    </tr>
+                  </thead>
+                  <tbody formArrayName="ingredients">
+                    @for (ingredient of ingredients.controls; track $index) {
+                      <tr [formGroupName]="$index" class="border-t border-slate-100 hover:bg-indigo-50/30 group transition-colors table-row-enter">
+                        <td class="p-2">
+                          <input type="text" formControlName="name" class="w-full bg-transparent border border-transparent rounded-lg px-3 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder-slate-300 transition-all font-semibold text-slate-800 hover:border-slate-200" [placeholder]="t('egSugar')">
+                        </td>
+                        <td class="p-2">
+                          <input type="number" formControlName="weight" class="w-full bg-transparent border border-transparent rounded-lg px-3 py-2.5 text-sm font-mono focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all text-slate-700 hover:border-slate-200">
+                        </td>
+                        <td class="p-2">
+                          <input type="number" formControlName="cost" class="w-full bg-transparent border border-transparent rounded-lg px-3 py-2.5 text-sm font-mono focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all text-slate-700 hover:border-slate-200">
+                        </td>
+                        <td class="p-2">
+                          <input type="number" formControlName="brix" class="w-full bg-transparent border border-transparent rounded-lg px-3 py-2.5 text-sm font-mono focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all text-slate-700 hover:border-slate-200" max="100">
+                        </td>
+                        <td class="p-2 text-center">
+                          <button type="button" (click)="removeIngredient($index)" class="text-slate-300 hover:text-red-500 transition-all p-1.5 rounded-lg hover:bg-red-50 opacity-0 group-hover:opacity-100 active:scale-90">
+                            <mat-icon class="text-[20px] h-[20px] w-[20px]">close</mat-icon>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              
+              @if (ingredients.length === 0) {
+                <div class="w-full py-16 flex flex-col items-center justify-center text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200 mt-4 animate-fade-in">
+                  <div class="bg-white p-5 rounded-2xl shadow-sm mb-4 border border-slate-100">
+                    <mat-icon class="text-5xl text-slate-300">blender</mat-icon>
+                  </div>
+                  <p class="font-medium text-slate-500">Ajoutez des ingrédients pour commencer</p>
+                  <p class="text-sm text-slate-400 mt-1">Add ingredients to start</p>
+                </div>
+              }
+            </form>
+          </div>
+        </div>
+
+        <!-- Mass Balance Sidebar -->
+        <div class="lg:col-span-1 space-y-6">
+          <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 rounded-2xl shadow-xl shadow-indigo-600/20 text-white relative overflow-hidden animate-fade-in-up stagger-2">
+            <div class="absolute top-0 right-0 -mr-6 -mt-6 opacity-[0.07]">
+              <mat-icon class="text-[120px]">calculate</mat-icon>
+            </div>
+            
+            <h2 class="text-sm font-bold mb-6 flex items-center gap-2 relative z-10 text-indigo-200 uppercase tracking-widest">
+              {{ t('massBalanceTitle') }}
+            </h2>
+            
+            <div class="space-y-4 relative z-10">
+              <!-- Total Batch Weight & Scaler Unified -->
+              <div class="bg-white/10 p-5 rounded-2xl backdrop-blur-sm border border-white/10 shadow-lg">
+                <div class="text-indigo-300 text-[10px] font-bold mb-3 uppercase tracking-[0.15em] flex items-center justify-between">
+                  <span class="flex items-center gap-1.5"><mat-icon class="text-[14px] h-[14px] w-[14px]">straighten</mat-icon> {{ t('scaleRecipe') }}</span>
+                  <span class="text-white/80 font-medium lowercase bg-black/20 px-2.5 py-0.5 rounded-full border border-white/5">{{ t('totalBatchWeight') }}: {{ recipeTotals().totalWeight | number:'1.2-2' }}g</span>
+                </div>
+                
+                <div class="flex flex-col gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="relative flex-1 group/input">
+                      <div class="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-xl blur opacity-0 group-hover/input:opacity-30 transition duration-500 pointer-events-none"></div>
+                      <input type="number" [formControl]="targetWeightControl" (keyup.enter)="scaleRecipe()" class="relative w-full bg-black/30 border-2 border-transparent focus:border-indigo-400 rounded-xl pl-4 pr-10 py-3 text-white font-mono text-xl font-bold placeholder-indigo-300/30 transition-all outline-none" [placeholder]="recipeTotals().totalWeight">
+                      <span class="absolute right-4 top-3.5 text-indigo-300 font-bold text-lg pointer-events-none">g</span>
+                    </div>
+                    <button (click)="scaleRecipe()" class="h-[54px] px-5 bg-gradient-to-tr from-white to-indigo-50 text-indigo-700 hover:to-white font-bold rounded-xl shadow-[0_0_15px_rgba(255,255,255,0.15)] active:scale-95 transition-all flex items-center justify-center shrink-0 border border-white/50 group/btn" title="{{ t('scaleRecipe') }}">
+                      <mat-icon class="group-hover/btn:rotate-180 transition-transform duration-500">sync</mat-icon>
+                    </button>
+                  </div>
+                  
+                  <div class="flex items-center gap-2 pt-1 border-t border-white/5 mt-1">
+                    <span class="text-[10px] text-indigo-200/70 font-bold uppercase tracking-wider mr-1">Presets:</span>
+                    <button type="button" (click)="targetWeightControl.setValue(100); scaleRecipe()" class="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/15 hover:text-white text-xs font-mono text-indigo-100 transition-colors border border-white/5 active:scale-95">100g</button>
+                    <button type="button" (click)="targetWeightControl.setValue(500); scaleRecipe()" class="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/15 hover:text-white text-xs font-mono text-indigo-100 transition-colors border border-white/5 active:scale-95">500g</button>
+                    <button type="button" (click)="targetWeightControl.setValue(1000); scaleRecipe()" class="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/15 hover:text-white text-xs font-mono text-indigo-100 transition-colors border border-white/5 active:scale-95">1000g</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Final Brix -->
+              <div class="bg-white/5 p-4 rounded-xl border border-white/5">
+                <div class="text-indigo-300 text-[10px] font-bold mb-1.5 uppercase tracking-[0.15em] flex items-center justify-between">
+                  {{ t('finalProcessBrix') }}
+                  @if(recipeTotals().finalBrix > 80) {
+                    <mat-icon class="text-amber-400 text-[14px] h-[14px] w-[14px]" title="High Solids %">warning</mat-icon>
+                  }
+                </div>
+                <div class="text-3xl font-bold font-mono text-white leading-tight">{{ recipeTotals().finalBrix | number:'1.1-2' }}<span class="text-base font-medium text-indigo-300">%</span></div>
+              </div>
+              
+              <!-- Cost Section -->
+              <div class="pt-4 border-t border-white/10 space-y-4">
+                <div class="bg-white/5 p-3 rounded-xl border border-white/5">
+                  <div class="text-indigo-300 text-[10px] font-bold mb-1 uppercase tracking-[0.15em]">{{ t('totalCost') }}</div>
+                  <div class="text-2xl font-bold font-mono text-white">${{ recipeTotals().totalCost | number:'1.2-2' }}</div>
+                </div>
+                <div class="bg-white/5 p-3 rounded-xl border border-white/5">
+                  <div class="text-indigo-300 text-[10px] font-bold mb-1 uppercase tracking-[0.15em]">{{ t('finalCostPerKg') }}</div>
+                  <div class="text-2xl font-bold font-mono text-white">${{ recipeTotals().finalCostPerKg | number:'1.2-2' }} <span class="text-xs font-medium text-indigo-300">/kg</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    }
+
+    <!-- ═══════════════════════════════════ -->
+    <!-- Tab 3: Thermal Process Design       -->
+    <!-- ═══════════════════════════════════ -->
+    @if (activeTab() === 'process') {
+      <div class="max-w-3xl mx-auto space-y-6">
+        
+        <!-- Result Card -->
+        <div class="bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-600 p-10 rounded-3xl shadow-xl shadow-emerald-600/20 text-white text-center relative overflow-hidden ring-1 ring-white/10 animate-fade-in-up stagger-1">
+          <div class="absolute left-0 bottom-0 -ml-10 -mb-10 opacity-[0.07]">
+            <mat-icon class="text-[140px]">thermostat</mat-icon>
+          </div>
+          
+          <div class="relative z-10">
+            <h2 class="text-emerald-200 font-bold uppercase tracking-[0.2em] mb-4 text-xs">{{ t('requiredFValue') }}</h2>
+            <div class="flex items-baseline justify-center gap-3">
+              <span class="text-8xl font-bold font-mono tracking-tighter drop-shadow-md">{{ targetFValue() | number:'1.2-2' }}</span>
+              <span class="text-2xl text-emerald-200 font-semibold">{{ t('min') }}</span>
+            </div>
+            <p class="text-emerald-100 mt-6 text-sm max-w-lg mx-auto leading-relaxed bg-black/10 p-4 rounded-xl backdrop-blur-sm border border-white/10">
+              {{ t('fTargetDesc') }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Parameters Card -->
+        <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden card-hover animate-fade-in-up stagger-2">
+          <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500 rounded-full"></div>
+          
+          <h2 class="text-xl font-semibold mb-8 flex items-center gap-3 text-slate-800">
+            <div class="p-2.5 bg-emerald-50 rounded-xl text-emerald-600 border border-emerald-100">
+              <mat-icon>bug_report</mat-icon>
+            </div>
+            {{ t('microbialParams') }}
+          </h2>
+
+          <div class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
+              <!-- D-value -->
+              <div class="col-span-1 md:col-span-2 space-y-3">
+                <label class="block font-semibold text-slate-800 text-lg">
+                  {{ t('dValue') }}
+                </label>
+                <p class="text-sm text-slate-500 leading-relaxed">{{ t('dValueDesc') }}</p>
+                <div class="relative max-w-xs group">
+                  <div class="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-xl blur opacity-0 group-hover:opacity-20 transition duration-500 pointer-events-none"></div>
+                  <input type="number" [formControl]="dValueControl" step="0.1" class="relative w-full bg-white border-2 border-slate-200 rounded-xl pl-5 pr-14 py-3.5 font-mono text-lg focus:ring-0 focus:border-indigo-500 shadow-sm transition-all text-slate-800">
+                  <span class="absolute right-5 top-4 text-slate-400 font-medium">{{ t('min') }}</span>
+                </div>
+              </div>
+
+              <!-- N0 -->
+              <div class="space-y-3">
+                <label class="block font-semibold text-slate-800">
+                  {{ t('n0') }}
+                </label>
+                <p class="text-sm text-slate-500">{{ t('n0Desc') }}</p>
+                <div class="relative group">
+                  <div class="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-xl blur opacity-0 group-hover:opacity-20 transition duration-500 pointer-events-none"></div>
+                  <input type="number" [formControl]="n0Control" class="relative w-full bg-white border-2 border-slate-200 rounded-xl px-5 py-3 font-mono focus:ring-0 focus:border-indigo-500 shadow-sm transition-all text-slate-800">
+                </div>
+              </div>
+
+              <!-- Nf -->
+              <div class="space-y-3">
+                <label class="block font-semibold text-slate-800">
+                  {{ t('nf') }}
+                </label>
+                <p class="text-sm text-slate-500">{{ t('nfDesc') }}</p>
+                <div class="relative group">
+                  <div class="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-xl blur opacity-0 group-hover:opacity-20 transition duration-500 pointer-events-none"></div>
+                  <input type="number" [formControl]="nfControl" class="relative w-full bg-white border-2 border-slate-200 rounded-xl px-5 py-3 font-mono focus:ring-0 focus:border-indigo-500 shadow-sm transition-all text-slate-800">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Toast Notifications -->
+@if (scaleErrorMsg()) {
+  <div class="fixed top-6 right-6 z-50 toast-enter flex items-start gap-3 bg-white border-l-4 border-amber-500 p-4 rounded-xl shadow-2xl shadow-amber-500/10 max-w-sm ring-1 ring-slate-100">
+    <div class="bg-amber-50 p-1.5 rounded-lg shrink-0">
+      <mat-icon class="text-amber-500 block text-[20px] h-[20px] w-[20px]">warning</mat-icon>
+    </div>
+    <div class="mt-0.5">
+      <p class="text-sm text-slate-700 font-medium leading-relaxed">{{ scaleErrorMsg() }}</p>
+    </div>
+  </div>
+}
+
+@if (scaleSuccessMsg()) {
+  <div class="fixed top-6 right-6 z-50 toast-enter flex items-start gap-3 bg-white border-l-4 border-emerald-500 p-4 rounded-xl shadow-2xl shadow-emerald-500/10 max-w-sm ring-1 ring-slate-100">
+    <div class="bg-emerald-50 p-1.5 rounded-lg shrink-0">
+      <mat-icon class="text-emerald-500 block text-[20px] h-[20px] w-[20px]">check_circle</mat-icon>
+    </div>
+    <div class="mt-0.5">
+      <p class="text-sm text-slate-700 font-medium leading-relaxed">{{ scaleSuccessMsg() }}</p>
+    </div>
+  </div>
+}
