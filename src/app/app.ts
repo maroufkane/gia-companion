@@ -1,17 +1,20 @@
-import { Component, ElementRef, ViewChild, signal, effect, computed } from '@angular/core';
+import { Component, ElementRef, ViewChild, signal, effect, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl, FormGroup, FormArray, FormBuilder, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { Chart, registerables } from 'chart.js';
+import {
+  Ingredient,
+  LethalityPoint,
+  Measurement,
+  computeRecipeTotals,
+  cumulativeLethality,
+  parseHeatCsv,
+  requiredFValue,
+} from './calculations';
 
 Chart.register(...registerables);
-
-interface DataPoint {
-  time: number;
-  temp: number;
-  lethality: number;
-  cumulativeF: number;
-}
 
 const SAMPLE_DATA = `Time,Temperature
 0,98.5
@@ -60,7 +63,7 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     addRow: 'Add Row',
     ingName: 'Ingredient Name',
     weight: 'Weight (g)',
-    costPerKg: 'Cost ($/kg)',
+    costPerKg: 'Cost (€/kg)',
     brix: 'Brix/Solids (%)',
     action: 'Action',
     massBalanceTitle: 'Mass Balance & Cost',
@@ -88,7 +91,13 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     errorCsvNum: 'No valid numerical data found in the CSV.',
     errorCsvExt: 'Please upload a valid CSV file.',
     errorRead: 'Failed to read the file.',
-    egSugar: 'E.g. Sugar'
+    egSugar: 'E.g. Sugar',
+    emptyRecipe: 'Add ingredients to start',
+    removeRow: 'Remove ingredient',
+    presets: 'Presets',
+    chartTemp: 'Temperature (°C)',
+    chartF: 'Cumulative F-value (min)',
+    chartTime: 'Time (min)'
   },
   fr: {
     appTitle: 'Génie des Procédés Alimentaires',
@@ -98,18 +107,18 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     tabProcess: 'Calcul de Barème',
     parameters: 'Paramètres',
     refTemp: 'Température de Référence (°C)',
-    refTempTooltip: 'La température à laquelle la valeur z et la valeur D sont définies (le standard est 121,1°C pour la cuisson botulique).',
+    refTempTooltip: 'La température à laquelle la valeur z et la valeur D sont définies (121,1 °C par convention pour Clostridium botulinum).',
     zValue: 'Valeur z (°C)',
     zValueTooltip: 'Augmentation de température nécessaire pour réduire la valeur D d\'un facteur 10. Indique la sensibilité du microorganisme aux changements de température.',
     dataInput: 'Entrée des Données',
-    clickUpload: 'Cliquez pour télécharger',
+    clickUpload: 'Cliquez pour importer',
     dragDrop: 'ou glisser-déposer',
     csvHint: 'CSV (Temps, Température)',
     or: 'ou',
-    trySample: 'Essayer avec Données Simples',
+    trySample: 'Essayer avec un exemple',
     finalFValue: 'Valeur F Cumulée Finale',
     heatChartTitle: 'Pénétration de Chaleur & Létalité',
-    uploadToView: 'Téléchargez des données pour voir le graphique',
+    uploadToView: 'Importez des données pour voir le graphique',
     min: 'min',
     ingredientsTitle: 'Formulation des Ingrédients',
     addRow: 'Ajouter',
@@ -121,7 +130,7 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     massBalanceTitle: 'Bilan Massique & Coût',
     totalBatchWeight: 'Poids Total',
     targetWeight: 'Poids Cible (g)',
-    scaleRecipe: 'Échelonner',
+    scaleRecipe: 'Mettre à l\'échelle',
     scaleSuccess: 'Recette mise à l\'échelle avec succès!',
     scaleZeroError: 'Le poids cible doit être supérieur à 0',
     scaleCurrentZero: 'Le poids total actuel est de 0. Impossible de mettre à l\'échelle la recette.',
@@ -139,11 +148,17 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     nf: 'Charge Finale Cible (Nf)',
     nfDesc: 'Probabilité souhaitée d\'un récipient non stérile (par ex., 10⁻⁶).',
     errorCsvOpen: 'Le fichier CSV est vide ou ne contient pas de données.',
-    errorCsvCols: "Le CSV doit contenir les colonnes 'Time' et 'Temperature'.",
+    errorCsvCols: "Le CSV doit contenir les colonnes 'Temps' et 'Température'.",
     errorCsvNum: 'Aucune donnée numérique valide trouvée dans le CSV.',
-    errorCsvExt: 'Veuillez télécharger un fichier CSV valide.',
+    errorCsvExt: 'Veuillez importer un fichier CSV valide.',
     errorRead: 'Échec de la lecture du fichier.',
-    egSugar: 'Ex. Sucre'
+    egSugar: 'Ex. Sucre',
+    emptyRecipe: 'Ajoutez des ingrédients pour commencer',
+    removeRow: 'Supprimer l\'ingrédient',
+    presets: 'Raccourcis',
+    chartTemp: 'Température (°C)',
+    chartF: 'Valeur F cumulée (min)',
+    chartTime: 'Temps (min)'
   }
 };
 
@@ -152,8 +167,11 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, MatIconModule],
   templateUrl: './app.html',
+  styleUrl: './app.css',
 })
 export class App {
+  private fb = inject(FormBuilder);
+
   @ViewChild('chartCanvas') chartCanvas!: ElementRef<HTMLCanvasElement>;
   
   // Language & Translation State
@@ -179,65 +197,36 @@ export class App {
   refTempControl = new FormControl(121.1, { nonNullable: true });
   zValueControl = new FormControl(10.0, { nonNullable: true });
   
-  results = signal<DataPoint[]>([]);
+  results = signal<LethalityPoint[]>([]);
   finalFValue = signal<number | null>(null);
   fileName = signal<string | null>(null);
-  rawData = signal<{time: number, temp: number}[]>([]);
+  rawData = signal<Measurement[]>([]);
   errorMessage = signal<string | null>(null);
   isDragging = signal<boolean>(false);
   chart: Chart | null = null;
 
   // Recipe Formulation State
   recipeForm: FormGroup;
-  recipeData = signal<any[]>([]);
+  recipeData = signal<Partial<Ingredient>[]>([]);
   targetWeightControl = new FormControl<number>(1000, { nonNullable: true });
   scaleSuccessMsg = signal<string | null>(null);
   scaleErrorMsg = signal<string | null>(null);
   
-  recipeTotals = computed(() => {
-    const ingredients = this.recipeData();
-    let totalWeight = 0;
-    let totalCost = 0;
-    let totalSolidsMass = 0;
-
-    ingredients.forEach((ing: any) => {
-      const weight = Number(ing.weight) || 0;
-      const cost = Number(ing.cost) || 0;
-      const brix = Number(ing.brix) || 0;
-
-      totalWeight += weight;
-      totalCost += ((weight / 1000) * cost);
-      totalSolidsMass += (weight * (brix / 100));
-    });
-
-    const finalBrix = totalWeight > 0 ? (totalSolidsMass / totalWeight) * 100 : 0;
-    const finalCostPerKg = totalWeight > 0 ? totalCost / totalWeight : 0;
-
-    return {
-      totalWeight,
-      totalCost,
-      finalCostPerKg,
-      finalBrix
-    };
-  });
+  recipeTotals = computed(() => computeRecipeTotals(this.recipeData()));
 
   // Thermal Process Design State
   dValueControl = new FormControl(1.5, { nonNullable: true });
   n0Control = new FormControl(10000, { nonNullable: true }); // Initial load
   nfControl = new FormControl(0.000001, { nonNullable: true }); // Target final load
   
-  targetFValue = computed(() => {
-    const d = this.dValueControl.value;
-    const n0 = this.n0Control.value;
-    const nf = this.nfControl.value;
-    
-    if (d > 0 && n0 > 0 && nf > 0 && n0 > nf) {
-      return d * (Math.log10(n0) - Math.log10(nf));
-    }
-    return 0;
-  });
+  // Bridged to signals: reading control.value inside computed() would never update.
+  private dValue = toSignal(this.dValueControl.valueChanges, { initialValue: this.dValueControl.value });
+  private n0 = toSignal(this.n0Control.valueChanges, { initialValue: this.n0Control.value });
+  private nf = toSignal(this.nfControl.valueChanges, { initialValue: this.nfControl.value });
 
-  constructor(private fb: FormBuilder) {
+  targetFValue = computed(() => requiredFValue(this.dValue(), this.n0(), this.nf()));
+
+  constructor() {
     // Init Recipe Form
     this.recipeForm = this.fb.group({
       ingredients: this.fb.array([
@@ -277,7 +266,7 @@ export class App {
     return this.recipeForm.get('ingredients') as FormArray;
   }
 
-  createIngredient(name: string = '', weight: number = 0, cost: number = 0, brix: number = 0) {
+  createIngredient(name = '', weight = 0, cost = 0, brix = 0) {
     return this.fb.group({
       name: [name, Validators.required],
       weight: [weight, [Validators.required, Validators.min(0)]],
@@ -392,74 +381,36 @@ export class App {
   }
 
   parseCSV(text: string) {
-    const lines = text.split('\n').map(l => l.trim()).filter(l => l);
-    if (lines.length < 2) {
-      this.showError(this.t('errorCsvOpen'));
+    const result = parseHeatCsv(text);
+    if ('error' in result) {
+      this.clearResults();
+      this.showError(this.t(result.error));
       return;
     }
-    
-    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-    const timeIdx = headers.findIndex(h => h.includes('time') || h.includes('temps'));
-    const tempIdx = headers.findIndex(h => h.includes('temp') || h.includes('temperature') || h.includes('température'));
-    
-    if (timeIdx === -1 || tempIdx === -1) {
-      this.showError(this.t('errorCsvCols'));
-      return;
-    }
-    
-    const data = [];
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(',');
-      if (cols.length <= Math.max(timeIdx, tempIdx)) continue;
-      
-      const time = parseFloat(cols[timeIdx]);
-      const temp = parseFloat(cols[tempIdx]);
-      if (!isNaN(time) && !isNaN(temp)) {
-        data.push({ time, temp });
-      }
-    }
-
-    if (data.length === 0) {
-      this.showError(this.t('errorCsvNum'));
-      return;
-    }
-    
-    data.sort((a, b) => a.time - b.time);
-    this.rawData.set(data);
+    this.rawData.set(result.data);
     this.reprocess();
+  }
+
+  /** Avoids showing the previous file's F-value next to the name of a rejected file. */
+  private clearResults() {
+    this.rawData.set([]);
+    this.results.set([]);
+    this.finalFValue.set(null);
+    this.fileName.set(null);
   }
 
   reprocess() {
     const data = this.rawData();
     if (!data.length) return;
-    
-    const refTemp = this.refTempControl.value;
-    const zValue = this.zValueControl.value;
-    
-    let cumulativeF = 0;
-    const results: DataPoint[] = [];
-    
-    for (let i = 0; i < data.length; i++) {
-      const currentL = Math.pow(10, (data[i].temp - refTemp) / zValue);
-      
-      if (i === 0) {
-        results.push({ ...data[i], lethality: currentL, cumulativeF: 0 });
-      } else {
-        const prev = results[i - 1];
-        const dt = data[i].time - prev.time;
-        const avgL = (currentL + prev.lethality) / 2;
-        cumulativeF += avgL * dt;
-        results.push({ ...data[i], lethality: currentL, cumulativeF });
-      }
-    }
-    
+
+    const results = cumulativeLethality(data, this.refTempControl.value, this.zValueControl.value);
     this.results.set(results);
-    this.finalFValue.set(cumulativeF);
-    
+    this.finalFValue.set(results[results.length - 1].cumulativeF);
+
     setTimeout(() => this.updateChart(results), 0);
   }
 
-  updateChart(results: DataPoint[]) {
+  updateChart(results: LethalityPoint[]) {
     if (!this.chartCanvas || this.activeTab() !== 'heat') return;
     
     if (this.chart) {
@@ -472,7 +423,7 @@ export class App {
         labels: results.map(r => r.time),
         datasets: [
           {
-            label: 'Temperature (°C)',
+            label: this.t('chartTemp'),
             data: results.map(r => r.temp),
             borderColor: '#ef4444',
             backgroundColor: 'rgba(239, 68, 68, 0.1)',
@@ -484,7 +435,7 @@ export class App {
             fill: true
           },
           {
-            label: 'Cumulative F-value',
+            label: this.t('chartF'),
             data: results.map(r => r.cumulativeF),
             borderColor: '#3b82f6',
             backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -534,21 +485,21 @@ export class App {
         },
         scales: {
           x: {
-            title: { display: true, text: 'Time (min)', font: { family: "'Inter', sans-serif", weight: 500 } },
+            title: { display: true, text: this.t('chartTime'), font: { family: "'Inter', sans-serif", weight: 500 } },
             grid: { display: false }
           },
           y: {
             type: 'linear',
             display: true,
             position: 'left',
-            title: { display: true, text: 'Temperature (°C)', font: { family: "'Inter', sans-serif", weight: 500 } },
+            title: { display: true, text: this.t('chartTemp'), font: { family: "'Inter', sans-serif", weight: 500 } },
             grid: { color: 'rgba(0,0,0,0.05)' }
           },
           y1: {
             type: 'linear',
             display: true,
             position: 'right',
-            title: { display: true, text: 'Cumulative F-value', font: { family: "'Inter', sans-serif", weight: 500 } },
+            title: { display: true, text: this.t('chartF'), font: { family: "'Inter', sans-serif", weight: 500 } },
             grid: { drawOnChartArea: false }
           }
         }

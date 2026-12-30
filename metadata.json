@@ -1,5 +1,0 @@
-{
-  "name": "F-Value Sterilization Calculator",
-  "description": "Calculates cumulative F-value for sterilization using the trapezoidal rule.",
-  "requestFramePermissions": []
-}
