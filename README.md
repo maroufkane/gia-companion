@@ -1,20 +1,77 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# GIA Companion
 
-# Run and deploy your AI Studio app
+Calculateur de génie des procédés alimentaires : valeur F, barème thermique et bilan massique. L'application est bilingue (français, anglais) et tourne entièrement dans le navigateur. Vos fichiers restent sur votre machine.
 
-This contains everything you need to run your app locally.
+*Food process engineering calculator: F-value, thermal process target and recipe mass balance. Bilingual, runs in the browser.*
 
-View your app in AI Studio: https://ai.studio/apps/107367ef-3f8d-4c1b-9b7d-16cd481d7344
+[Voir la démo](https://maroufkane.github.io/gia-companion/)
 
-## Run Locally
+![Courbe de pénétration de chaleur et valeur F cumulée](docs/penetration-chaleur.png)
 
-**Prerequisites:**  Node.js
+## Fonctions
 
+**Pénétration de chaleur.** Importez un CSV temps/température. L'application trace la courbe et calcule la valeur F cumulée. La température de référence et la valeur z sont réglables.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+**Formulation.** Saisissez vos ingrédients (masse, coût, Brix). Vous obtenez la masse totale, le Brix final, le coût total et le coût par kg. Un bouton met la recette à l'échelle.
+
+**Calcul de barème.** Entrez la valeur D, la charge initiale N₀ et la charge finale Nf. L'application donne la valeur F requise.
+
+![Formulation et bilan massique](docs/formulation.png)
+
+## Formules
+
+| Grandeur | Formule | Unité |
+| --- | --- | --- |
+| Taux létal | L = 10^((T − Tref) / z) | sans unité |
+| Valeur F cumulée | F = Σ (Lᵢ + Lᵢ₋₁) / 2 × Δt (méthode des trapèzes) | min |
+| Valeur F requise | F = D × log₁₀(N₀ / Nf) | min |
+| Brix final | Σ (mᵢ × Brixᵢ) / Σ mᵢ | % |
+| Coût par kg | Σ (mᵢ × cᵢ) / Σ mᵢ | €/kg |
+
+Exemple : avec D = 0,21 min, N₀ = 10⁶ et Nf = 10⁻⁶, la valeur F requise est de 2,52 min (12 réductions décimales).
+
+## Format du CSV
+
+```csv
+Temps (min);Température (°C)
+0;98,5
+5;102,3
+10;108,7
+```
+
+- En-têtes en français ou en anglais, dans n'importe quel ordre.
+- Séparateur : point-virgule, virgule ou tabulation.
+- Virgule décimale acceptée avec le point-virgule ou la tabulation.
+
+## Installation
+
+Node.js 22.12 ou plus récent.
+
+```sh
+npm ci
+npm start
+```
+
+Ouvrez ensuite http://localhost:4200.
+
+```sh
+npm test -- --watch=false   # tests unitaires
+npm run lint
+npm run build
+```
+
+## Structure
+
+- `src/app/calculations.ts` : calculs et lecture du CSV, sans dépendance à l'interface
+- `src/app/calculations.spec.ts` : tests des calculs
+- `src/app/app.ts` : interface, traductions et graphique
+
+Technologies : Angular 21, TypeScript, Tailwind CSS, Chart.js, Vitest.
+
+## Limites
+
+Cet outil est pédagogique. Il ne remplace pas la validation d'un barème de stérilisation industriel.
+
+## Licence
+
+[MIT](LICENSE)
